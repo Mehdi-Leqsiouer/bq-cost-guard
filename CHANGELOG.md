@@ -6,6 +6,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/), versioning foll
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-02
+
 ### Added
 - Capacity pricing: `pricing_model: slots` with `price_per_slot_hour`. `audit` prices queries from their real slot time
   (new "Slot h" column); `check` shows bytes only, since a dry run cannot predict slot time.
@@ -63,7 +65,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/), versioning foll
 - `table`, `markdown` and `json` output, `.bqcostguard.yaml` thresholds and exit code `1` above `fail_cost_usd`.
 - GitHub Action posting the report as a pull request comment, PyPI publishing and GitHub Releases.
 
-[Unreleased]: https://github.com/Mehdi-Leqsiouer/bq-cost-guard/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/Mehdi-Leqsiouer/bq-cost-guard/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/Mehdi-Leqsiouer/bq-cost-guard/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/Mehdi-Leqsiouer/bq-cost-guard/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/Mehdi-Leqsiouer/bq-cost-guard/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/Mehdi-Leqsiouer/bq-cost-guard/compare/v0.1.0...v0.2.0
