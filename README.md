@@ -49,11 +49,38 @@ bq-cost-guard audit --project my-gcp-project --region eu --days 30           # p
 | `--baseline <file>` | Hide the known issues recorded in `<file>` |
 | `--write-baseline <file>` | Record the current issues in `<file>` and exit 0 |
 
-On a folder, SQL strings inside `.py` files (uppercase `SELECT`/`WITH ... FROM`) are analyzed too and reported as
-`file.py:<line>`. f-strings with interpolated values are linted but not dry-run, since the final SQL is unknown.
+On a folder, SQL strings inside `.py` files are analyzed too and reported as `file.py:<line>`. A string that starts
+with `SELECT`/`WITH` and contains `FROM` is picked up; in lowercase it must also parse as SQL and show some structure
+(a qualified table such as `dataset.table`, or `WHERE`, `JOIN`, `GROUP BY`, `ORDER BY`, `LIMIT`, `@param`), so that
+log messages are ignored. A bare `select id from users` in lowercase is therefore missed. f-strings with interpolated
+values are linted but not dry-run, since the final SQL is unknown.
 
 Exit codes: `0` ok, `1` a query exceeds `fail_cost_usd`, `2` an estimation failed (auth, syntax, no project).
 Dry runs are free and scan no data.
+
+### ORMs and query builders (SQL generated at runtime)
+
+SQL produced by an ORM does not exist in your source files, so it cannot be found statically. Generate it and pipe it
+to `check -` (SQL from stdin, reported as `<stdin>`), for example from a test or a CI step:
+
+```python
+# SQLAlchemy (sqlalchemy-bigquery)
+from sqlalchemy_bigquery import BigQueryDialect
+
+sql = str(query.compile(dialect=BigQueryDialect(), compile_kwargs={"literal_binds": True}))
+
+# Ibis
+import ibis
+
+sql = ibis.to_sql(expr, dialect="bigquery")
+```
+
+```bash
+python dump_sql.py | bq-cost-guard check - --project my-gcp-project
+```
+
+`literal_binds` inlines the parameter values, which also gives the dry run a realistic estimate (see `BQ007`).
+`pandas-gbq` and `client.query("...")` take plain SQL strings, which the Python scan already finds.
 
 ### `audit`
 

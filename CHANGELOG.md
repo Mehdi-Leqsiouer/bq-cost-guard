@@ -6,6 +6,15 @@ Format based on [Keep a Changelog](https://keepachangelog.com/), versioning foll
 
 ## [Unreleased]
 
+### Added
+- `check -` reads SQL from stdin (reported as `<stdin>`), for SQL generated at runtime by an ORM or query builder.
+  README recipes for SQLAlchemy and Ibis.
+
+### Changed
+- SQL strings in Python are now also detected in lowercase, when they parse as SQL and show some structure
+  (qualified table, `WHERE`, `JOIN`, `GROUP BY`, `ORDER BY`, `LIMIT` or `@param`). Previously only uppercase
+  `SELECT`/`WITH` was detected, which silently skipped lowercase SQL.
+
 ## [0.6.0] - 2026-12-02
 
 ### Added
