@@ -6,6 +6,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/), versioning foll
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-02
+
 ### Added
 - Rules `BQ008` (`NOT IN` subquery), `BQ009` (date/time function on a column in `WHERE`), `BQ010` (`UNION DISTINCT`),
   `BQ011` (window without `PARTITION BY`), `BQ012` (function on a join key) and `BQ013` (correlated subquery in the
@@ -51,7 +53,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/), versioning foll
 - `table`, `markdown` and `json` output, `.bqcostguard.yaml` thresholds and exit code `1` above `fail_cost_usd`.
 - GitHub Action posting the report as a pull request comment, PyPI publishing and GitHub Releases.
 
-[Unreleased]: https://github.com/Mehdi-Leqsiouer/bq-cost-guard/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/Mehdi-Leqsiouer/bq-cost-guard/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/Mehdi-Leqsiouer/bq-cost-guard/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/Mehdi-Leqsiouer/bq-cost-guard/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/Mehdi-Leqsiouer/bq-cost-guard/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/Mehdi-Leqsiouer/bq-cost-guard/releases/tag/v0.1.0
