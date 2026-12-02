@@ -6,6 +6,13 @@ Format based on [Keep a Changelog](https://keepachangelog.com/), versioning foll
 
 ## [Unreleased]
 
+### Added
+- `BQ014`: a partitioned table queried without any filter on its partition column. Reads table metadata
+  (`bigquery.tables.get`) in `check` and `audit`; tables it cannot read, views and wildcard tables are skipped.
+- Baseline for adopting the tool on an existing project: `check --write-baseline <file>` records the current issues,
+  `check --baseline <file>` (and the `baseline` action input) hides them so only new ones are reported.
+- `fail_on_rules` config key: rules that fail the check (exit code 1) instead of only warning.
+
 ## [0.5.0] - 2026-12-02
 
 ### Added

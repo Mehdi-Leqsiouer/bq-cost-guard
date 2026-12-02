@@ -7,6 +7,7 @@ from rich.table import Table
 from .bq_estimator import TIB
 from .config import Config
 from .linter import Issue, lint
+from .partitions import PartitionChecker
 from .reporters import human_bytes
 
 REGION_RE = re.compile(r"^[a-z]+(-[a-z0-9]+)*$")
@@ -106,6 +107,7 @@ def fetch_audit(client: bigquery.Client, region: str, days: int, top: int, cfg: 
     metric = "total_slot_ms" if cfg.pricing_model == "slots" else "total_bytes_billed"
     top_rows = _run(client, _TOP_QUERIES.format(region=region, metric=metric), days, top)
     user_rows = _run(client, _BY_USER.format(region=region, metric=metric), days, top)
+    partitions = PartitionChecker(client)
     by_user = [
         UserCost(
             user=r["user_email"] or "unknown",
@@ -123,7 +125,7 @@ def fetch_audit(client: bigquery.Client, region: str, days: int, top: int, cfg: 
             bytes_billed=r["bytes_billed"] or 0,
             slot_hours=(r["slot_ms"] or 0) / SLOT_MS_PER_HOUR,
             cost_usd=_cost(r, cfg),
-            issues=lint(r["sample_query"], cfg.ignore_rules),
+            issues=lint(r["sample_query"], cfg.ignore_rules) + partitions.check(r["sample_query"], cfg.ignore_rules),
         )
         for r in top_rows
     ]

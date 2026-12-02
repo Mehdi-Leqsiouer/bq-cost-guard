@@ -10,6 +10,7 @@ from pydantic import ValidationError
 from rich.console import Console
 
 from . import audit as audit_mod
+from . import baseline as baseline_mod
 from . import reporters
 from .audit import fetch_audit
 from .bq_estimator import TIB, estimate
@@ -17,6 +18,7 @@ from .config import Config, load_config
 from .dbt_parser import compiled_models, is_dbt_project
 from .git_utils import changed_files
 from .linter import lint
+from .partitions import PartitionChecker
 from .python_sql import SKIP_DIRS, Source, python_sources
 
 app = typer.Typer(add_completion=False, help="Estimate BigQuery cost and lint SQL anti-patterns.")
@@ -67,7 +69,7 @@ def _exceeds(r: reporters.FileResult, cost_limit: float, tib_limit: float | None
 def classify(r: reporters.FileResult, cfg: Config) -> reporters.Status:
     if r.error:
         return "error"
-    if _exceeds(r, cfg.fail_cost_usd, cfg.fail_bytes_tib):
+    if _exceeds(r, cfg.fail_cost_usd, cfg.fail_bytes_tib) or any(i.rule in cfg.fail_on_rules for i in r.issues):
         return "fail"
     if r.issues or _exceeds(r, cfg.warn_cost_usd, cfg.warn_bytes_tib):
         return "warn"
@@ -119,6 +121,27 @@ def audit(
             typer.echo(report.model_dump_json(indent=2))
 
 
+def _analyze(
+    source: Source,
+    cfg: Config,
+    client: bigquery.Client | None,
+    checker: PartitionChecker | None,
+    auth_error: str | None,
+) -> reporters.FileResult:
+    r = reporters.FileResult(
+        path=source.name,
+        issues=lint(source.sql, cfg.ignore_rules),
+        error=None if source.dynamic else auth_error,
+    )
+    if client and checker and not source.dynamic:
+        r.issues += checker.check(source.sql, cfg.ignore_rules)
+        est = estimate(client, source.sql, cfg.price_per_tib)
+        # Capacity pricing bills slot time, which a dry run cannot predict: keep bytes, no dollar figure.
+        cost = None if cfg.pricing_model == "slots" else est.cost_usd
+        r.bytes_processed, r.cost_usd, r.error = est.bytes_processed, cost, est.error
+    return r
+
+
 @app.command()
 def check(
     path: Annotated[Path, typer.Argument(exists=True, help=".sql file, folder or dbt project")],
@@ -128,25 +151,34 @@ def check(
     project: Annotated[str | None, typer.Option(help="GCP project for the dry run")] = None,
     skip_estimate: Annotated[bool, typer.Option(help="Lint only, no BigQuery call")] = False,
     python: Annotated[bool, typer.Option(help="Also analyze SQL strings found in .py files")] = True,
+    baseline_file: Annotated[
+        Path | None,
+        typer.Option("--baseline", exists=True, dir_okay=False, help="Hide the known issues recorded in this file"),
+    ] = None,
+    write_baseline: Annotated[
+        Path | None, typer.Option(help="Record the current issues in this file and exit 0 (use the same options as CI)")
+    ] = None,
 ) -> None:
     """Dry-run and lint SQL files before merge."""
     cfg = _load_config(config)
     client, auth_error = (None, None) if skip_estimate else make_client(project)
+    checker = PartitionChecker(client) if client else None
+    results = [_analyze(s, cfg, client, checker, auth_error) for s in collect(path, git_diff, python)]
 
-    results = []
-    for source in collect(path, git_diff, python):
-        r = reporters.FileResult(
-            path=source.name,
-            issues=lint(source.sql, cfg.ignore_rules),
-            error=None if source.dynamic else auth_error,
-        )
-        if client and not source.dynamic:
-            est = estimate(client, source.sql, cfg.price_per_tib)
-            # Capacity pricing bills slot time, which a dry run cannot predict: keep bytes, no dollar figure.
-            cost = None if cfg.pricing_model == "slots" else est.cost_usd
-            r.bytes_processed, r.cost_usd, r.error = est.bytes_processed, cost, est.error
+    if write_baseline:
+        count = baseline_mod.write(results, write_baseline)
+        typer.echo(f"Baseline written to {write_baseline}: {count} known issues.", err=True)
+        raise typer.Exit(0)
+    if baseline_file:
+        try:
+            hidden = baseline_mod.apply(results, baseline_mod.load(baseline_file))
+        except ValueError as e:
+            typer.echo(f"Invalid baseline: {e}", err=True)
+            raise typer.Exit(2) from e
+        if hidden:
+            typer.echo(f"Baseline: {hidden} known issues hidden.", err=True)
+    for r in results:
         r.status = classify(r, cfg)
-        results.append(r)
 
     match fmt:
         case Format.table:

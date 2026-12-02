@@ -33,6 +33,7 @@ def test_table():
 def test_cli_exit_code(mocker, tmp_path):
     (tmp_path / "q.sql").write_text("SELECT a FROM t")
     mocker.patch.object(cli.bigquery, "Client")
+    mocker.patch.object(cli, "PartitionChecker").return_value.check.return_value = []
     mock_est = mocker.patch.object(cli, "estimate")
     runner = CliRunner()
 
@@ -53,6 +54,7 @@ def test_check_slots_mode_has_no_dollar_cost_and_uses_byte_thresholds(mocker, tm
     (tmp_path / "q.sql").write_text("SELECT a FROM t")
     (tmp_path / "c.yaml").write_text("pricing_model: slots\nprice_per_slot_hour: 0.06\nfail_bytes_tib: 1\n")
     mocker.patch.object(cli.bigquery, "Client")
+    mocker.patch.object(cli, "PartitionChecker").return_value.check.return_value = []
     mock_est = mocker.patch.object(cli, "estimate")
     args = ["check", str(tmp_path), "--config", str(tmp_path / "c.yaml"), "--format", "json"]
 

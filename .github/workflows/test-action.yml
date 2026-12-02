@@ -44,3 +44,9 @@ jobs:
         run: |
           echo "Expected the action to fail on the SELECT * over github_repos.contents"
           exit 1
+      - name: BQ014 must flag the unfiltered partitioned table (reads real table metadata)
+        env:
+          GCP_PROJECT: ${{ vars.GCP_PROJECT }}
+        run: |
+          (uv run --no-project --with . bq-cost-guard check examples --project "$GCP_PROJECT" --format json || true) \
+            | jq -e '[.files[].issues[].rule] | index("BQ014")'

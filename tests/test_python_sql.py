@@ -36,6 +36,7 @@ def test_syntax_error_is_skipped(tmp_path):
 def test_cli_lints_python_and_dry_runs_only_static_sql(mocker, tmp_path):
     (tmp_path / "app.py").write_text(CODE)
     mocker.patch.object(cli.bigquery, "Client")
+    mocker.patch.object(cli, "PartitionChecker").return_value.check.return_value = []
     mock_est = mocker.patch.object(cli, "estimate", return_value=Estimate(bytes_processed=0, cost_usd=0.0))
     result = CliRunner().invoke(cli.app, ["check", str(tmp_path), "--format", "json"])
     assert result.exit_code == 0

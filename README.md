@@ -46,6 +46,8 @@ bq-cost-guard audit --project my-gcp-project --region eu --days 30           # p
 | `--config` | Path to `.bqcostguard.yaml` |
 | `--skip-estimate` | Lint only |
 | `--no-python` | Do not scan `.py` files for embedded SQL |
+| `--baseline <file>` | Hide the known issues recorded in `<file>` |
+| `--write-baseline <file>` | Record the current issues in `<file>` and exit 0 |
 
 On a folder, SQL strings inside `.py` files (uppercase `SELECT`/`WITH ... FROM`) are analyzed too and reported as
 `file.py:<line>`. f-strings with interpolated values are linted but not dry-run, since the final SQL is unknown.
@@ -87,7 +89,8 @@ jobs:
           project: my-gcp-project
 ```
 
-The service account needs `roles/bigquery.jobUser` and `roles/bigquery.dataViewer` on the queried datasets.
+The service account needs `roles/bigquery.jobUser` and `roles/bigquery.dataViewer` on the queried datasets. Add
+`baseline: .bqcostguard-baseline.json` to the action inputs to use a baseline file.
 
 ## Configuration
 
@@ -99,6 +102,7 @@ price_per_tib: 6.25        # USD per TiB (on-demand)
 warn_cost_usd: 1.0
 fail_cost_usd: 10.0
 ignore_rules: []           # e.g. [BQ002]
+fail_on_rules: []          # rules that fail the check (exit 1) instead of warning, e.g. [BQ001, BQ014]
 ```
 
 ### Capacity (slots) pricing
@@ -126,6 +130,26 @@ With `pricing_model: slots` and `price_per_slot_hour` (take it from your Edition
 | `BQ011` | Window with `ORDER BY` but no `PARTITION BY` (single worker) |
 | `BQ012` | Function on a join key (`ON LOWER(a.x) = b.x`) |
 | `BQ013` | Correlated subquery in the `SELECT` list |
+| `BQ014` | Partitioned table queried without any filter on its partition column (reads table metadata) |
+
+`BQ014` needs `bigquery.tables.get` (included in `roles/bigquery.dataViewer` and `roles/bigquery.metadataViewer`).
+Tables it cannot read, views, wildcard tables and tables without a dataset are skipped silently: the rule only fires
+when it is sure. It works in `check` (not with `--skip-estimate`) and in `audit`.
+
+## Adopting on an existing project (baseline)
+
+A project with 200 existing `SELECT *` should not be blocked on day one. Record today's issues, then only new
+ones are reported:
+
+```bash
+bq-cost-guard check . --write-baseline .bqcostguard-baseline.json   # use the same options as in CI
+bq-cost-guard check . --baseline .bqcostguard-baseline.json
+```
+
+Commit the baseline file. Issues are matched per file and rule (up to the recorded count), so line numbers
+can move freely; a new file, or more issues of a rule than recorded, is reported. Cost thresholds are never
+baselined. Lint issues are warnings by default; list rules in `fail_on_rules` (for example `[BQ001, BQ014]`) to make
+new ones fail the check, and the baseline keeps the existing ones from doing so.
 
 ## Development
 
