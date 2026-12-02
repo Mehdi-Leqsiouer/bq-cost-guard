@@ -6,6 +6,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/), versioning foll
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-02
+
 ### Added
 - `check` now also analyzes SQL strings embedded in Python files (`--no-python` to disable). Uppercase
   `SELECT`/`WITH ... FROM` literals are detected; f-strings with interpolated values are linted but not dry-run.
@@ -40,6 +42,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/), versioning foll
 - `table`, `markdown` and `json` output, `.bqcostguard.yaml` thresholds and exit code `1` above `fail_cost_usd`.
 - GitHub Action posting the report as a pull request comment, PyPI publishing and GitHub Releases.
 
-[Unreleased]: https://github.com/Mehdi-Leqsiouer/bq-cost-guard/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/Mehdi-Leqsiouer/bq-cost-guard/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/Mehdi-Leqsiouer/bq-cost-guard/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/Mehdi-Leqsiouer/bq-cost-guard/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/Mehdi-Leqsiouer/bq-cost-guard/releases/tag/v0.1.0
