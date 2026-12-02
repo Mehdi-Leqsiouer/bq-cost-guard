@@ -106,11 +106,17 @@ ignore_rules: []      # e.g. [BQ002]
 |---|---|
 | `BQ001` | `SELECT *` |
 | `BQ002` | `ORDER BY` without `LIMIT` in a subquery or CTE |
-| `BQ003` | `CROSS JOIN` / implicit comma join without a `WHERE` |
+| `BQ003` | `CROSS JOIN`, implicit comma join or `ON 1=1` / `ON TRUE` without a `WHERE` |
 | `BQ004` | Wildcard table (`events_*`) without a `_TABLE_SUFFIX` filter |
 | `BQ005` | CTE referenced more than once that reads a table |
 | `BQ006` | `LIMIT` without `WHERE` (does not reduce bytes billed) |
 | `BQ007` | Named parameters (`@x`): a dry run cannot bind them, so the estimate may be too low |
+| `BQ008` | `NOT IN (subquery)`: NULL trap, prefer `NOT EXISTS` |
+| `BQ009` | Date/time function on a column in `WHERE` (`DATE(ts) = ...`): can prevent partition pruning |
+| `BQ010` | `UNION DISTINCT`: use `UNION ALL` if duplicates cannot occur |
+| `BQ011` | Window with `ORDER BY` but no `PARTITION BY` (single worker) |
+| `BQ012` | Function on a join key (`ON LOWER(a.x) = b.x`) |
+| `BQ013` | Correlated subquery in the `SELECT` list |
 
 ## Development
 
