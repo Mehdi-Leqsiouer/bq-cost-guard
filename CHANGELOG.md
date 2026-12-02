@@ -1,0 +1,45 @@
+# Changelog
+
+All notable changes to this project are documented here.
+Format based on [Keep a Changelog](https://keepachangelog.com/), versioning follows [SemVer](https://semver.org/)
+(breaking changes may happen in 0.x minor releases).
+
+## [Unreleased]
+
+### Added
+- `check` now also analyzes SQL strings embedded in Python files (`--no-python` to disable). Uppercase
+  `SELECT`/`WITH ... FROM` literals are detected; f-strings with interpolated values are linted but not dry-run.
+- `BQ007`: warns when a query uses named parameters (`@x`), because a dry run cannot bind them and may
+  underestimate the bytes processed.
+- GitHub Action input `skip_estimate` for a lint-only run without GCP credentials.
+- End-to-end workflow testing the GitHub Action on pull requests.
+
+## [0.2.0] - 2026-12-02
+
+### Added
+- `audit` command: reports past spend from `INFORMATION_SCHEMA.JOBS_BY_PROJECT` (top query groups, cost by user,
+  lint rules triggered by the costliest queries).
+- Rules `BQ004` (wildcard table without `_TABLE_SUFFIX` filter), `BQ005` (CTE referenced more than once) and
+  `BQ006` (`LIMIT` without `WHERE`).
+- Exit code `2` when an estimation fails (auth, syntax, missing project).
+- Security policy and contributing guide.
+
+### Changed
+- **Breaking:** the CLI now has subcommands. `bq-cost-guard <path>` becomes `bq-cost-guard check <path>`.
+- API error messages are shortened to their first line.
+
+### Fixed
+- A missing GCP project no longer crashes the CLI.
+
+## [0.1.0] - 2026-11-20
+
+### Added
+- `check` command: BigQuery dry-run cost estimate, with rules `BQ001` (`SELECT *`), `BQ002` (`ORDER BY` without
+  `LIMIT` in a subquery/CTE) and `BQ003` (cross join without filter).
+- Input as a `.sql` file, a folder or a dbt project (`target/manifest.json`), and `--git-diff <base>`.
+- `table`, `markdown` and `json` output, `.bqcostguard.yaml` thresholds and exit code `1` above `fail_cost_usd`.
+- GitHub Action posting the report as a pull request comment, PyPI publishing and GitHub Releases.
+
+[Unreleased]: https://github.com/Mehdi-Leqsiouer/bq-cost-guard/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/Mehdi-Leqsiouer/bq-cost-guard/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/Mehdi-Leqsiouer/bq-cost-guard/releases/tag/v0.1.0

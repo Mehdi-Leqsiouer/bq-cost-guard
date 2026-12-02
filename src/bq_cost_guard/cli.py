@@ -16,6 +16,7 @@ from .config import Config, load_config
 from .dbt_parser import compiled_models, is_dbt_project
 from .git_utils import changed_files
 from .linter import lint
+from .python_sql import SKIP_DIRS, Source, python_sources
 
 app = typer.Typer(add_completion=False, help="Estimate BigQuery cost and lint SQL anti-patterns.")
 
@@ -26,19 +27,34 @@ class Format(StrEnum):
     json = "json"
 
 
-def collect(path: Path, git_diff: str | None) -> dict[str, Path]:
-    """Return {display_name: sql_file_to_analyze}."""
+def _rel(p: Path, root: Path) -> str:
+    return str(p.relative_to(root)) if p.is_relative_to(root) else str(p)
+
+
+def _not_skipped(paths) -> list[Path]:
+    return sorted(p for p in paths if not SKIP_DIRS & set(p.parts))
+
+
+def collect(path: Path, git_diff: str | None, python: bool = True) -> list[Source]:
+    """SQL to analyze: .sql files, dbt compiled models and (optionally) SQL strings in .py files."""
     if path.is_file():
-        return {str(path): path}
+        return python_sources(path, str(path)) if path.suffix == ".py" else [Source(str(path), path.read_text())]
+    root = path.resolve()
     changed = changed_files(git_diff, path) if git_diff else None
-    if is_dbt_project(path):
-        files = compiled_models(path)  # {source: compiled}
-    else:
-        files = {p.resolve(): p for p in path.rglob("*.sql")}
-    if changed is not None:
-        files = {src: sql for src, sql in files.items() if src in changed}
-    return {str(src.relative_to(path.resolve())) if src.is_relative_to(path.resolve()) else str(src): sql
-            for src, sql in sorted(files.items())}  # fmt: skip
+    dbt = is_dbt_project(path)
+    files = (
+        compiled_models(path) if dbt else {p.resolve(): p for p in _not_skipped(path.rglob("*.sql"))}
+    )  # {source: sql}
+    sources = [
+        Source(_rel(src, root), sql.read_text())
+        for src, sql in sorted(files.items())
+        if changed is None or src in changed
+    ]
+    if python and not dbt:
+        for py in _not_skipped(path.rglob("*.py")):
+            if changed is None or py.resolve() in changed:
+                sources += python_sources(py, _rel(py.resolve(), root))
+    return sources
 
 
 def classify(r: reporters.FileResult, cfg: Config) -> reporters.Status:
@@ -96,17 +112,21 @@ def check(
     config: Annotated[Path | None, typer.Option(help="Path to .bqcostguard.yaml")] = None,
     project: Annotated[str | None, typer.Option(help="GCP project for the dry run")] = None,
     skip_estimate: Annotated[bool, typer.Option(help="Lint only, no BigQuery call")] = False,
+    python: Annotated[bool, typer.Option(help="Also analyze SQL strings found in .py files")] = True,
 ) -> None:
     """Dry-run and lint SQL files before merge."""
     cfg = load_config(config)
     client, auth_error = (None, None) if skip_estimate else make_client(project)
 
     results = []
-    for name, file in collect(path, git_diff).items():
-        sql = file.read_text()
-        r = reporters.FileResult(path=name, issues=lint(sql, cfg.ignore_rules), error=auth_error)
-        if client:
-            est = estimate(client, sql, cfg.price_per_tib)
+    for source in collect(path, git_diff, python):
+        r = reporters.FileResult(
+            path=source.name,
+            issues=lint(source.sql, cfg.ignore_rules),
+            error=None if source.dynamic else auth_error,
+        )
+        if client and not source.dynamic:
+            est = estimate(client, source.sql, cfg.price_per_tib)
             r.bytes_processed, r.cost_usd, r.error = est.bytes_processed, est.cost_usd, est.error
         r.status = classify(r, cfg)
         results.append(r)
