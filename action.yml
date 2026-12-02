@@ -34,7 +34,7 @@ runs:
         INPUT_COMMENT: ${{ inputs.comment }}
         PR_NUMBER: ${{ github.event.pull_request.number }}
       run: |
-        args=("$INPUT_PATH" --format markdown)
+        args=(check "$INPUT_PATH" --format markdown)
         [ -n "$INPUT_BASE" ] && args+=(--git-diff "$INPUT_BASE")
         [ -n "$INPUT_PROJECT" ] && args+=(--project "$INPUT_PROJECT")
         [ -n "$INPUT_CONFIG" ] && args+=(--config "$INPUT_CONFIG")

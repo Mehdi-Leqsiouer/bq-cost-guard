@@ -26,10 +26,13 @@ pip install bq-cost-guard   # or: uvx bq-cost-guard
 ## Usage
 
 ```bash
-bq-cost-guard query.sql --project my-gcp-project
-bq-cost-guard ./dbt_project --git-diff origin/main --format markdown   # run `dbt compile` first
-bq-cost-guard ./sql --skip-estimate                                    # lint only, no GCP call
+bq-cost-guard check query.sql --project my-gcp-project
+bq-cost-guard check ./dbt_project --git-diff origin/main --format markdown   # run `dbt compile` first
+bq-cost-guard check ./sql --skip-estimate                                    # lint only, no GCP call
+bq-cost-guard audit --project my-gcp-project --region eu --days 30           # past spend report
 ```
+
+### `check` options
 
 | Option | Description |
 |---|---|
@@ -41,6 +44,14 @@ bq-cost-guard ./sql --skip-estimate                                    # lint on
 
 Exit codes: `0` ok, `1` a query exceeds `fail_cost_usd`, `2` an estimation failed (auth, syntax, no project).
 Dry runs are free and scan no data.
+
+### `audit`
+
+Reads `INFORMATION_SCHEMA.JOBS_BY_PROJECT` and reports the top query groups (literals normalized), cost by user
+and lint rules triggered by the costliest queries. Options: `--project`, `--region` (default `us`), `--days`
+(default 30), `--top` (default 20), `--format`. Requires `roles/bigquery.resourceViewer` (`bigquery.jobs.listAll`);
+no table data is read. Costs are on-demand estimates from billed bytes (`price_per_tib`); the audit queries
+themselves bill a few MiB.
 
 ## GitHub Action
 
