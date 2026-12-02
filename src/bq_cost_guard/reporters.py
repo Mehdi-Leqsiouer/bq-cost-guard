@@ -34,12 +34,22 @@ def _cost(c: float | None) -> str:
     return "-" if c is None else f"${c:,.4f}"
 
 
-def total_cost(results: list[FileResult]) -> float:
-    return sum(r.cost_usd or 0.0 for r in results)
+def total_cost(results: list[FileResult]) -> float | None:
+    costs = [r.cost_usd for r in results if r.cost_usd is not None]
+    return sum(costs) if costs else None
+
+
+def total_line(results: list[FileResult]) -> str:
+    """Total cost, or total bytes when no dollar figure exists (capacity pricing), or nothing (lint only)."""
+    cost = total_cost(results)
+    if cost is not None:
+        return f"Total estimated cost: {_cost(cost)}"
+    processed = [r.bytes_processed for r in results if r.bytes_processed is not None]
+    return f"Total processed: {human_bytes(sum(processed))}" if processed else ""
 
 
 def render_table(results: list[FileResult]) -> Table:
-    table = Table(title="bq-cost-guard", caption=f"Total estimated cost: {_cost(total_cost(results))}")
+    table = Table(title="bq-cost-guard", caption=total_line(results))
     for col in ("", "File", "Processed", "Est. cost", "Notes"):
         table.add_column(col)
     for r in results:
@@ -60,7 +70,8 @@ def render_markdown(results: list[FileResult]) -> str:
     ]
     for r in results:
         lines.append(f"| {EMOJI[r.status]} | `{r.path}` | {human_bytes(r.bytes_processed)} | {_cost(r.cost_usd)} |")
-    lines += ["", f"**Total estimated cost: {_cost(total_cost(results))}**"]
+    if total := total_line(results):
+        lines += ["", f"**{total}**"]
     warnings = [f"- `{r.path}` **{i.rule}**: {i.message}" for r in results for i in r.issues]
     warnings += [f"- `{r.path}` error: {r.error}" for r in results if r.error]
     if warnings:

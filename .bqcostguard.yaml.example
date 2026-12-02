@@ -1,5 +1,9 @@
 # Copy to .bqcostguard.yaml
-price_per_tib: 6.25   # USD per TiB (BigQuery on-demand)
-warn_cost_usd: 1.0    # ⚠️ above this cost
-fail_cost_usd: 10.0   # ❌ above this cost, exit code 1
-ignore_rules: []      # e.g. [BQ002]
+pricing_model: on_demand   # on_demand (billed per byte) or slots (capacity / Editions, billed per slot-hour)
+price_per_tib: 6.25        # USD per TiB (on-demand)
+# price_per_slot_hour: 0.06  # USD per slot-hour, required when pricing_model is slots (check your Edition's price)
+warn_cost_usd: 1.0         # ⚠️ above this cost (on-demand only)
+fail_cost_usd: 10.0        # ❌ above this cost, exit code 1 (on-demand only)
+# warn_bytes_tib: 0.5      # ⚠️ above this many TiB processed (works with both pricing models)
+# fail_bytes_tib: 2        # ❌ above this many TiB processed, exit code 1
+ignore_rules: []           # e.g. [BQ002]

@@ -6,12 +6,13 @@ import typer
 from google.api_core.exceptions import GoogleAPICallError
 from google.auth.exceptions import GoogleAuthError
 from google.cloud import bigquery
+from pydantic import ValidationError
 from rich.console import Console
 
 from . import audit as audit_mod
 from . import reporters
 from .audit import fetch_audit
-from .bq_estimator import estimate
+from .bq_estimator import TIB, estimate
 from .config import Config, load_config
 from .dbt_parser import compiled_models, is_dbt_project
 from .git_utils import changed_files
@@ -57,14 +58,28 @@ def collect(path: Path, git_diff: str | None, python: bool = True) -> list[Sourc
     return sources
 
 
+def _exceeds(r: reporters.FileResult, cost_limit: float, tib_limit: float | None) -> bool:
+    if r.cost_usd is not None and r.cost_usd > cost_limit:
+        return True
+    return tib_limit is not None and r.bytes_processed is not None and r.bytes_processed / TIB > tib_limit
+
+
 def classify(r: reporters.FileResult, cfg: Config) -> reporters.Status:
     if r.error:
         return "error"
-    if r.cost_usd is not None and r.cost_usd > cfg.fail_cost_usd:
+    if _exceeds(r, cfg.fail_cost_usd, cfg.fail_bytes_tib):
         return "fail"
-    if r.issues or (r.cost_usd is not None and r.cost_usd > cfg.warn_cost_usd):
+    if r.issues or _exceeds(r, cfg.warn_cost_usd, cfg.warn_bytes_tib):
         return "warn"
     return "ok"
+
+
+def _load_config(path: Path | None) -> Config:
+    try:
+        return load_config(path)
+    except ValidationError as e:
+        typer.echo(f"Invalid configuration: {e}", err=True)
+        raise typer.Exit(2) from e
 
 
 def make_client(project: str | None) -> tuple[bigquery.Client | None, str | None]:
@@ -84,11 +99,11 @@ def audit(
     config: Annotated[Path | None, typer.Option(help="Path to .bqcostguard.yaml")] = None,
 ) -> None:
     """Audit past spend from INFORMATION_SCHEMA.JOBS (needs roles/bigquery.resourceViewer)."""
-    cfg = load_config(config)
+    cfg = _load_config(config)
     client, error = make_client(project)
     if client:
         try:
-            report = fetch_audit(client, region, days, top, cfg.price_per_tib, cfg.ignore_rules)
+            report = fetch_audit(client, region, days, top, cfg)
         except (GoogleAPICallError, ValueError) as e:
             error = getattr(e, "message", None) or str(e)
     if error:
@@ -115,7 +130,7 @@ def check(
     python: Annotated[bool, typer.Option(help="Also analyze SQL strings found in .py files")] = True,
 ) -> None:
     """Dry-run and lint SQL files before merge."""
-    cfg = load_config(config)
+    cfg = _load_config(config)
     client, auth_error = (None, None) if skip_estimate else make_client(project)
 
     results = []
@@ -127,7 +142,9 @@ def check(
         )
         if client and not source.dynamic:
             est = estimate(client, source.sql, cfg.price_per_tib)
-            r.bytes_processed, r.cost_usd, r.error = est.bytes_processed, est.cost_usd, est.error
+            # Capacity pricing bills slot time, which a dry run cannot predict: keep bytes, no dollar figure.
+            cost = None if cfg.pricing_model == "slots" else est.cost_usd
+            r.bytes_processed, r.cost_usd, r.error = est.bytes_processed, cost, est.error
         r.status = classify(r, cfg)
         results.append(r)
 

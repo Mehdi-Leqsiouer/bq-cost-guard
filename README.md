@@ -94,11 +94,20 @@ The service account needs `roles/bigquery.jobUser` and `roles/bigquery.dataViewe
 Copy `.bqcostguard.yaml.example` to `.bqcostguard.yaml`:
 
 ```yaml
-price_per_tib: 6.25   # USD per TiB (on-demand)
+pricing_model: on_demand   # or `slots` for capacity pricing (Editions)
+price_per_tib: 6.25        # USD per TiB (on-demand)
 warn_cost_usd: 1.0
 fail_cost_usd: 10.0
-ignore_rules: []      # e.g. [BQ002]
+ignore_rules: []           # e.g. [BQ002]
 ```
+
+### Capacity (slots) pricing
+
+With `pricing_model: slots` and `price_per_slot_hour` (take it from your Edition's price list):
+
+- `audit` prices every query from its real slot time (`total_slot_ms` in `INFORMATION_SCHEMA.JOBS`).
+- `check` shows **bytes only, no dollar figure**: a dry run cannot predict slot time. Gate pull requests with
+  `warn_bytes_tib` / `fail_bytes_tib` instead (they also work with on-demand pricing).
 
 ## Rules
 

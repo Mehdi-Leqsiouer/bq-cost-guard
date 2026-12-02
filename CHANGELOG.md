@@ -6,6 +6,16 @@ Format based on [Keep a Changelog](https://keepachangelog.com/), versioning foll
 
 ## [Unreleased]
 
+### Added
+- Capacity pricing: `pricing_model: slots` with `price_per_slot_hour`. `audit` prices queries from their real slot time
+  (new "Slot h" column); `check` shows bytes only, since a dry run cannot predict slot time.
+- Byte-based thresholds `warn_bytes_tib` / `fail_bytes_tib`, usable with both pricing models.
+- An invalid `.bqcostguard.yaml` now exits with code 2 and a readable message instead of a traceback.
+
+### Changed
+- Report totals show `Total processed: ...` when no dollar figure exists, and nothing for lint-only runs
+  (previously `$0.0000`). `total_cost_usd` is `null` in JSON in that case.
+
 ## [0.4.0] - 2026-12-02
 
 ### Added
