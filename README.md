@@ -102,6 +102,7 @@ ignore_rules: []      # e.g. [BQ002]
 | `BQ004` | Wildcard table (`events_*`) without a `_TABLE_SUFFIX` filter |
 | `BQ005` | CTE referenced more than once that reads a table |
 | `BQ006` | `LIMIT` without `WHERE` (does not reduce bytes billed) |
+| `BQ007` | Named parameters (`@x`): a dry run cannot bind them, so the estimate may be too low |
 
 ## Development
 

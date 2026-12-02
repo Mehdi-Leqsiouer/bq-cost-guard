@@ -22,6 +22,7 @@ def rules(sql: str, ignore=None) -> list[str]:
         ("wildcard_no_suffix.sql", ["BQ004"]),
         ("cte_reused.sql", ["BQ005"]),
         ("limit_no_where.sql", ["BQ006"]),
+        ("named_parameters.sql", ["BQ007"]),
     ],
 )
 def test_fixtures(fixture, expected):

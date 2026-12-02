@@ -10,6 +10,7 @@ MESSAGES = {
     "BQ004": "Wildcard table without a _TABLE_SUFFIX filter scans every shard.",
     "BQ005": "A CTE referenced more than once may be computed (and its tables scanned) once per reference.",
     "BQ006": "LIMIT does not reduce bytes billed; add a WHERE on a partition column instead.",
+    "BQ007": "Named parameters (@x) are not bound in a dry run, so the bytes estimate may be too low.",
 }
 
 
@@ -31,6 +32,8 @@ def _is_cross(j: exp.Join) -> bool:
 
 def _tree_rules(tree: exp.Expression) -> set[str]:
     rules: set[str] = set()
+    if tree.find(exp.Parameter):
+        rules.add("BQ007")
     tables = list(tree.find_all(exp.Table))
     if any(t.name.endswith("*") for t in tables) and not any(
         c.name.upper() == "_TABLE_SUFFIX" for c in tree.find_all(exp.Column)
