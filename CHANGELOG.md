@@ -6,6 +6,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/), versioning foll
 
 ## [Unreleased]
 
+### Added
+- Demo GIF in the README (`docs/demo.tape`, regenerate with `vhs`).
+
 ## [0.3.0] - 2026-12-02
 
 ### Added
