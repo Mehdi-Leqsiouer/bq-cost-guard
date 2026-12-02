@@ -7,7 +7,13 @@ Format based on [Keep a Changelog](https://keepachangelog.com/), versioning foll
 ## [Unreleased]
 
 ### Added
+- Rules `BQ008` (`NOT IN` subquery), `BQ009` (date/time function on a column in `WHERE`), `BQ010` (`UNION DISTINCT`),
+  `BQ011` (window without `PARTITION BY`), `BQ012` (function on a join key) and `BQ013` (correlated subquery in the
+  `SELECT` list).
 - Demo GIF in the README (`docs/demo.tape`, regenerate with `vhs`).
+
+### Changed
+- `BQ003` also flags joins on a constant condition (`ON 1 = 1`, `ON TRUE`).
 
 ## [0.3.0] - 2026-12-02
 

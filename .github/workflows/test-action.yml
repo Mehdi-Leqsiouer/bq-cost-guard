@@ -38,7 +38,6 @@ jobs:
         uses: ./
         with:
           path: examples
-          base: origin/${{ github.base_ref }}
           project: ${{ vars.GCP_PROJECT }}
       - name: The costly example must trip fail_cost_usd (exit code 1)
         if: steps.guard.outcome != 'failure'
