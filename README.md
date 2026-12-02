@@ -72,7 +72,7 @@ jobs:
         with:
           workload_identity_provider: ${{ vars.WIF_PROVIDER }}
           service_account: ${{ vars.WIF_SERVICE_ACCOUNT }}
-      - uses: Mehdi-Leqsiouer/bq-cost-guard@v0.1.0
+      - uses: Mehdi-Leqsiouer/bq-cost-guard@v0.2.0
         with:
           path: .
           base: origin/${{ github.base_ref }}
