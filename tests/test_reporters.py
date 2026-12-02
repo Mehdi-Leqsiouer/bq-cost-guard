@@ -47,3 +47,24 @@ def test_cli_exit_2_on_estimation_error(mocker, tmp_path):
     (tmp_path / "q.sql").write_text("SELECT a FROM t")
     mocker.patch.object(cli.bigquery, "Client", side_effect=OSError("no project"))
     assert CliRunner().invoke(cli.app, ["check", str(tmp_path), "--format", "json"]).exit_code == 2
+
+
+def test_check_slots_mode_has_no_dollar_cost_and_uses_byte_thresholds(mocker, tmp_path):
+    (tmp_path / "q.sql").write_text("SELECT a FROM t")
+    (tmp_path / "c.yaml").write_text("pricing_model: slots\nprice_per_slot_hour: 0.06\nfail_bytes_tib: 1\n")
+    mocker.patch.object(cli.bigquery, "Client")
+    mock_est = mocker.patch.object(cli, "estimate")
+    args = ["check", str(tmp_path), "--config", str(tmp_path / "c.yaml"), "--format", "json"]
+
+    mock_est.return_value = Estimate(bytes_processed=TIB // 2, cost_usd=3.0)
+    ok = CliRunner().invoke(cli.app, args)
+    assert ok.exit_code == 0
+    assert json.loads(ok.stdout)["total_cost_usd"] is None
+
+    mock_est.return_value = Estimate(bytes_processed=2 * TIB, cost_usd=12.5)
+    assert CliRunner().invoke(cli.app, args).exit_code == 1
+
+
+def test_total_line():
+    assert render_markdown([FileResult(path="a.sql", bytes_processed=2**30)]).count("Total processed: 1.0 GiB") == 1
+    assert "Total" not in render_markdown([FileResult(path="a.sql")])
