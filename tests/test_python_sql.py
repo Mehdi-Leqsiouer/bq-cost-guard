@@ -48,3 +48,32 @@ def test_no_python_flag(tmp_path):
     (tmp_path / "app.py").write_text(CODE)
     result = CliRunner().invoke(cli.app, ["check", str(tmp_path), "--skip-estimate", "--no-python", "--format", "json"])
     assert '"files": []' in result.stdout
+
+
+LOWERCASE_CODE = '''
+logging.info("select a thing from the user")
+LOWER = "select id from `p.d.users` where id = 1"
+PARAMS = "select id from users where id = @id"
+ORM_LIKE = """
+    select a.id from p.d.a as a
+    join p.d.b as b on a.id = b.id
+"""
+SHORT = "select id from users"
+PROSE = "with all due respect, take this from me"
+'''
+
+
+def test_lowercase_sql_needs_structure(tmp_path):
+    f = tmp_path / "svc.py"
+    f.write_text(LOWERCASE_CODE)
+    names = [s.name for s in python_sources(f, "svc.py")]
+    assert names == ["svc.py:3", "svc.py:4", "svc.py:5"]
+
+
+def test_cli_reads_sql_from_stdin():
+    result = CliRunner().invoke(
+        cli.app, ["check", "-", "--skip-estimate", "--format", "json"], input="SELECT * FROM `p.d.t`"
+    )
+    assert result.exit_code == 0
+    assert '"path": "<stdin>"' in result.stdout
+    assert "BQ001" in result.stdout

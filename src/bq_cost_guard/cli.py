@@ -1,3 +1,4 @@
+import sys
 from enum import StrEnum
 from pathlib import Path
 from typing import Annotated
@@ -40,6 +41,8 @@ def _not_skipped(paths) -> list[Path]:
 
 def collect(path: Path, git_diff: str | None, python: bool = True) -> list[Source]:
     """SQL to analyze: .sql files, dbt compiled models and (optionally) SQL strings in .py files."""
+    if str(path) == "-":
+        return [Source("<stdin>", sys.stdin.read())]
     if path.is_file():
         return python_sources(path, str(path)) if path.suffix == ".py" else [Source(str(path), path.read_text())]
     root = path.resolve()
@@ -144,7 +147,7 @@ def _analyze(
 
 @app.command()
 def check(
-    path: Annotated[Path, typer.Argument(exists=True, help=".sql file, folder or dbt project")],
+    path: Annotated[Path, typer.Argument(help=".sql file, folder, dbt project, or - for stdin")],
     fmt: Annotated[Format, typer.Option("--format", help="Output format")] = Format.table,
     git_diff: Annotated[str | None, typer.Option(help="Only analyze files changed vs this base branch")] = None,
     config: Annotated[Path | None, typer.Option(help="Path to .bqcostguard.yaml")] = None,
@@ -160,6 +163,8 @@ def check(
     ] = None,
 ) -> None:
     """Dry-run and lint SQL files before merge."""
+    if str(path) != "-" and not path.exists():
+        raise typer.BadParameter(f"path '{path}' does not exist", param_hint="path")
     cfg = _load_config(config)
     client, auth_error = (None, None) if skip_estimate else make_client(project)
     checker = PartitionChecker(client) if client else None
