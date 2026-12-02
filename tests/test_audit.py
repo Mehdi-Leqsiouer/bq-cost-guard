@@ -1,7 +1,7 @@
 import json
 
 import pytest
-from google.api_core.exceptions import Forbidden
+from google.api_core.exceptions import Forbidden, NotFound
 from pydantic import ValidationError
 from typer.testing import CliRunner
 
@@ -29,6 +29,7 @@ SLOTS = Config(pricing_model="slots", price_per_slot_hour=0.06)
 def fake_client(mocker):
     client = mocker.Mock(project="proj")
     client.query.return_value.result.side_effect = [TOP, USERS]
+    client.get_table.side_effect = NotFound("no metadata in this test")
     return client
 
 

@@ -18,6 +18,7 @@ class Config(BaseModel):
     warn_bytes_tib: float | None = None
     fail_bytes_tib: float | None = None
     ignore_rules: list[str] = []
+    fail_on_rules: list[str] = []
 
     @model_validator(mode="after")
     def _slots_need_a_price(self) -> "Config":

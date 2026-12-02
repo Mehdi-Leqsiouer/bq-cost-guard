@@ -7,3 +7,4 @@ fail_cost_usd: 10.0        # ❌ above this cost, exit code 1 (on-demand only)
 # warn_bytes_tib: 0.5      # ⚠️ above this many TiB processed (works with both pricing models)
 # fail_bytes_tib: 2        # ❌ above this many TiB processed, exit code 1
 ignore_rules: []           # e.g. [BQ002]
+fail_on_rules: []          # lint rules that fail the check instead of warning, e.g. [BQ001, BQ014]

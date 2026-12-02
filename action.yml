@@ -16,6 +16,9 @@ inputs:
   config:
     description: Path to .bqcostguard.yaml
     default: ""
+  baseline:
+    description: Baseline file (from --write-baseline) whose known issues are hidden
+    default: ""
   skip_estimate:
     description: Lint only, no BigQuery call (no GCP credentials needed)
     default: "false"
@@ -34,6 +37,7 @@ runs:
         INPUT_BASE: ${{ inputs.base }}
         INPUT_PROJECT: ${{ inputs.project }}
         INPUT_CONFIG: ${{ inputs.config }}
+        INPUT_BASELINE: ${{ inputs.baseline }}
         INPUT_SKIP_ESTIMATE: ${{ inputs.skip_estimate }}
         INPUT_COMMENT: ${{ inputs.comment }}
         PR_NUMBER: ${{ github.event.pull_request.number }}
@@ -42,6 +46,7 @@ runs:
         [ -n "$INPUT_BASE" ] && args+=(--git-diff "$INPUT_BASE")
         [ -n "$INPUT_PROJECT" ] && args+=(--project "$INPUT_PROJECT")
         [ -n "$INPUT_CONFIG" ] && args+=(--config "$INPUT_CONFIG")
+        [ -n "$INPUT_BASELINE" ] && args+=(--baseline "$INPUT_BASELINE")
         [ "$INPUT_SKIP_ESTIMATE" = "true" ] && args+=(--skip-estimate)
         code=0
         uv run --no-project --with "${{ github.action_path }}" bq-cost-guard "${args[@]}" > "$RUNNER_TEMP/report.md" || code=$?
