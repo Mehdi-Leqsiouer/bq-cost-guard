@@ -3,6 +3,10 @@
 Know what a query will cost **before** it is merged. `bq-cost-guard` runs a BigQuery dry run on your SQL
 (raw files or compiled dbt models), flags costly anti-patterns, and comments the result on your pull request.
 
+![bq-cost-guard demo](https://raw.githubusercontent.com/Mehdi-Leqsiouer/bq-cost-guard/main/docs/demo.gif)
+
+The pull request comment looks like this:
+
 ```text
 ## BigQuery cost report
 
