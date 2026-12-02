@@ -6,6 +6,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/), versioning foll
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-02
+
 ### Added
 - `BQ014`: a partitioned table queried without any filter on its partition column. Reads table metadata
   (`bigquery.tables.get`) in `check` and `audit`; tables it cannot read, views and wildcard tables are skipped.
@@ -72,7 +74,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/), versioning foll
 - `table`, `markdown` and `json` output, `.bqcostguard.yaml` thresholds and exit code `1` above `fail_cost_usd`.
 - GitHub Action posting the report as a pull request comment, PyPI publishing and GitHub Releases.
 
-[Unreleased]: https://github.com/Mehdi-Leqsiouer/bq-cost-guard/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/Mehdi-Leqsiouer/bq-cost-guard/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/Mehdi-Leqsiouer/bq-cost-guard/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/Mehdi-Leqsiouer/bq-cost-guard/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/Mehdi-Leqsiouer/bq-cost-guard/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/Mehdi-Leqsiouer/bq-cost-guard/compare/v0.2.0...v0.3.0
