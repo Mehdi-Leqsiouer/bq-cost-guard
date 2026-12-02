@@ -23,4 +23,5 @@ All BigQuery calls must be mocked in unit tests (no network, no credentials).
 - Keep them small and focused; one change per PR.
 - Use [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `docs:`, `chore:`, `refactor:`).
 - Code, comments and commit messages in English.
+- Add a line under `## [Unreleased]` in `CHANGELOG.md` for any user-visible change.
 - CI (`ruff` + `pytest`) must pass.

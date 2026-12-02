@@ -1,0 +1,19 @@
+name: Test action
+on:
+  pull_request:
+    paths: ["action.yml", "examples/**", "src/**"]
+
+jobs:
+  lint-only:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: ./
+        with:
+          path: examples
+          base: origin/${{ github.base_ref }}
+          skip_estimate: "true"

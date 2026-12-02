@@ -41,6 +41,10 @@ bq-cost-guard audit --project my-gcp-project --region eu --days 30           # p
 | `--project` | GCP project used for the dry run |
 | `--config` | Path to `.bqcostguard.yaml` |
 | `--skip-estimate` | Lint only |
+| `--no-python` | Do not scan `.py` files for embedded SQL |
+
+On a folder, SQL strings inside `.py` files (uppercase `SELECT`/`WITH ... FROM`) are analyzed too and reported as
+`file.py:<line>`. f-strings with interpolated values are linted but not dry-run, since the final SQL is unknown.
 
 Exit codes: `0` ok, `1` a query exceeds `fail_cost_usd`, `2` an estimation failed (auth, syntax, no project).
 Dry runs are free and scan no data.
@@ -102,6 +106,7 @@ ignore_rules: []      # e.g. [BQ002]
 | `BQ004` | Wildcard table (`events_*`) without a `_TABLE_SUFFIX` filter |
 | `BQ005` | CTE referenced more than once that reads a table |
 | `BQ006` | `LIMIT` without `WHERE` (does not reduce bytes billed) |
+| `BQ007` | Named parameters (`@x`): a dry run cannot bind them, so the estimate may be too low |
 
 ## Development
 
