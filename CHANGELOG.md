@@ -5,6 +5,11 @@ Format based on [Keep a Changelog](https://keepachangelog.com/), versioning foll
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-18
+
+### Changed
+- Renamed GitHub Action display name to `BigQuery Cost Guard` in `action.yml`.
+
 ## [1.0.0] - 2026-12-18
 
 ### Added
@@ -15,5 +20,6 @@ Format based on [Keep a Changelog](https://keepachangelog.com/), versioning foll
 - Progressive adoption with baseline support (`--write-baseline`, `--baseline`) and `fail_on_rules` gating.
 - `table`, `markdown`, and `json` reporters, `.bqcostguard.yaml` configuration, and GitHub Action for automated pull request cost comments.
 
-[Unreleased]: https://github.com/Mehdi-Leqsiouer/bq-cost-guard/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/Mehdi-Leqsiouer/bq-cost-guard/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/Mehdi-Leqsiouer/bq-cost-guard/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/Mehdi-Leqsiouer/bq-cost-guard/releases/tag/v1.0.0
