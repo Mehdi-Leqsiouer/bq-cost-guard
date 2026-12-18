@@ -1,6 +1,6 @@
 [project]
 name = "bq-cost-guard"
-version = "1.0.1"
+version = "1.0.2"
 description = "Estimate BigQuery query cost and lint FinOps anti-patterns before merge."
 readme = "README.md"
 license = "MIT"

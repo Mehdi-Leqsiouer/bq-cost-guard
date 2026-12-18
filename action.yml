@@ -1,4 +1,4 @@
-name: BigQuery Cost Guard
+name: BigQuery FinOps Guard
 description: Estimate BigQuery query cost (dry run), lint FinOps anti-patterns and comment on the pull request.
 branding:
   icon: dollar-sign
